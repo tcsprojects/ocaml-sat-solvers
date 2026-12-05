@@ -1,5 +1,7 @@
 open Satwrapper;;
 
+let available = true
+
 
 class minisatSolver (timetable: Timing.timetable) =
 
