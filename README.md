@@ -11,9 +11,9 @@ It is developed and maintained by:
 
 It provides one interface to many SAT solvers:
 
-- **Any IPASIR solver**, loaded at runtime from a shared library: CaDiCaL,
-  CryptoMiniSat, Glucose, Lingeling, PicoSAT and MiniSat 2.x (via the shims in
-  `ipasir-shims/`), ...
+- **Any IPASIR solver**, loaded at runtime from a shared library: CaDiCaL
+  directly; CryptoMiniSat, Glucose, Lingeling, PicoSAT and MiniSat 2.x
+  through the adapters ("shims") in `ipasir-shims/`.
   [IPASIR](https://github.com/biotomas/ipasir) is the standard C interface of
   the SAT competition's incremental track. No solver is needed at build time,
   and several can be used side by side.
@@ -47,8 +47,9 @@ libraries from the environment.
 
 ### Getting IPASIR libraries
 
-Tested so far (macOS): CaDiCaL 3.1.0, PicoSAT 965 and MiniSat 2.2 (the
-latter two via the shims).
+Tested so far (macOS): CaDiCaL 3.1.0, CryptoMiniSat 5.18.1, Glucose 4.2.1,
+Lingeling 1.0.0, PicoSAT 965 and MiniSat 2.2 (all but CaDiCaL via the
+shims).
 
 - **CaDiCaL**: `CXXFLAGS=-fPIC ./configure && make`, then
   `c++ -shared -o libcadical.so -Wl,--whole-archive build/libcadical.a -Wl,--no-whole-archive`
@@ -59,6 +60,18 @@ latter two via the shims).
 - **PicoSAT**: with `picosat.h` and `libpicosat.a` installed under a prefix
   (e.g. MacPorts' `picosat`):
   `make -C ipasir-shims/picosat PICOSAT_PREFIX=/opt/local`.
+- **Glucose 4.2**: `git clone https://github.com/audemard/glucose.git`, then
+  `make -C ipasir-shims/glucose GLUCOSE_SRC=/path/to/glucose`.
+- **Lingeling**: `git clone https://github.com/arminbiere/lingeling.git`,
+  `cd lingeling && ./configure.sh && make liblgl.a`, then
+  `make -C ipasir-shims/lingeling LINGELING_SRC=/path/to/lingeling`.
+  (The shim freezes all variables so that Lingeling's variable elimination
+  cannot break incremental use.)
+- **CryptoMiniSat 5**: needs CMake and GMP; the build downloads its own
+  CaDiCaL and CaDiBack. Build static libraries and the shim as described at
+  the top of `ipasir-shims/cryptominisat/Makefile`. (CryptoMiniSat's own
+  IPASIR library also works, but it ignores time limits: its
+  `ipasir_set_terminate` does nothing.)
 - Other solvers: see the [IPASIR repository](https://github.com/biotomas/ipasir)
   for wrappers; build them as shared libraries.
 

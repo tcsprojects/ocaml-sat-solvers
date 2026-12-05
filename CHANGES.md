@@ -4,8 +4,11 @@
   MiniSat 2.x, ...), loaded at runtime with `Ipasirwrapper` /
   `Satsolvers.register_ipasir` or the environment variable
   `OCAML_SAT_SOLVERS_IPASIR`. Supports incremental solving, assumptions,
-  failed assumptions and time limits.
-- IPASIR shims for MiniSat 2.2 and PicoSAT in `ipasir-shims/`.
+  failed assumptions and time limits. Model queries for variables the solver
+  has never seen are answered without calling it (some IPASIR libraries read
+  out of bounds there).
+- IPASIR shims for MiniSat 2.2, PicoSAT, Glucose 4.2, Lingeling and
+  CryptoMiniSat 5 (with working time limits) in `ipasir-shims/`.
 - New lightweight, incremental interface `Sat_solver`.
 - `satWrapper`: new methods `set_time_limit` and `failed_assumption`;
   `abstractSolver`: new methods `get_assignment_opt`, `failed_assumption`,
@@ -15,6 +18,8 @@
   `internal` (previously `internal` was the default even with minisat present);
   `OCAML_SAT_SOLVERS_DEFAULT` selects one explicitly.
 - Fixed the external-solver result parser, which did not compile.
+- Fixed InternalSAT reporting satisfiable for contradictory assumptions
+  (e.g. both `x` and `-x`).
 - Test suite (`dune test`).
 
 ## v0.8
