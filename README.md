@@ -1,7 +1,7 @@
 ocaml-sat-solvers
 ==================
 
-Copyright (c) 2008-2025
+Copyright (c) 2008-2026
 
 This library contains an abstraction layer for integrating SAT Solvers into OCaml.
 
@@ -21,6 +21,52 @@ It provides one interface to many SAT solvers:
   when this library is built.
 - **InternalSAT**, a small DPLL solver written in OCaml (no dependencies;
   only suitable for small problems).
+
+Contents: [Installation](#installation) ??
+[Choosing solvers](#choosing-solvers) ??
+[Installing solver libraries](#installing-solver-libraries) ??
+[Usage](#usage) ?? [Running the tests](#running-the-tests) ??
+[Running the demos](#running-the-demos) ??
+[Troubleshooting](#troubleshooting) ?? [Releasing](#releasing)
+
+
+## Installation
+
+Requirements: OCaml ??? 4.08, dune ??? 3.10 and a C compiler (for the IPASIR
+bindings). Optional: the opam package `minisat`; if it is installed when this
+library is built, the `minisat` solver is available without further setup.
+
+Version 0.8 is available from opam (`opam install ocaml-sat-solvers`).
+Version 1.0 is not released yet; to use it, pin the repository:
+
+```
+opam pin add ocaml-sat-solvers git+https://github.com/tcsprojects/ocaml-sat-solvers.git#modernisation
+```
+
+To build from a checkout instead:
+
+```
+git clone https://github.com/tcsprojects/ocaml-sat-solvers.git
+cd ocaml-sat-solvers
+dune build
+```
+
+(Until version 1.0 is merged into `master`, use `git clone -b modernisation
+...`, and drop the `#modernisation` from the pin command afterwards.)
+
+To use the library in your own dune project, add it to your stanza:
+
+```
+(executable
+ (name main)
+ (libraries ocaml-sat-solvers))
+```
+
+Without any solver library installed, only the slow built-in `internal`
+solver (and `minisat`, if the opam package is present) is available. For real
+work, install at least one IPASIR solver as described in
+[Installing solver libraries](#installing-solver-libraries); CaDiCaL is a
+good default.
 
 
 ## Choosing solvers
@@ -45,7 +91,11 @@ The identifier is derived from the solver's IPASIR signature (`cadical`,
 default; at startup the order is `internal`, then `minisat`, then the IPASIR
 libraries from the environment.
 
-### Getting IPASIR libraries
+To see which solvers are registered, run any of the demos with `--help`, e.g.
+`dune exec demos/tester1.exe -- --help`.
+
+
+## Installing solver libraries
 
 Tested so far (macOS): CaDiCaL 3.1.0, CryptoMiniSat 5.18.1, Glucose 4.2.1,
 Lingeling 1.0.0, PicoSAT 965 and MiniSat 2.2 (all but CaDiCaL via the
@@ -74,6 +124,23 @@ shims).
   `ipasir_set_terminate` does nothing.)
 - Other solvers: see the [IPASIR repository](https://github.com/biotomas/ipasir)
   for wrappers; build them as shared libraries.
+
+Once built, copy the library somewhere permanent and list it in
+`OCAML_SAT_SOLVERS_IPASIR`, e.g. in `~/.profile`:
+
+```
+sudo install -m 755 libcadical.dylib /usr/local/lib/
+echo 'export OCAML_SAT_SOLVERS_IPASIR=/usr/local/lib/libcadical.dylib' >> ~/.profile
+```
+
+Several libraries are separated by `:`; the last one becomes the default
+solver. On macOS, set a library's install name to its final location before
+copying it (`install_name_tool -id /usr/local/lib/libcadical.dylib
+libcadical.dylib`, then re-sign it with `codesign -f -s - libcadical.dylib`).
+This is only needed for linking other programs against the library; loading
+it through this package works either way. Keep solver libraries out of
+`/opt/local` (MacPorts) and `/opt/homebrew` (Homebrew), which belong to those
+package managers.
 
 
 ## Usage
@@ -109,42 +176,105 @@ s#get_variable_bool_opt "p"   (* Some false *)
 See `demos/` for more examples (`demos/quickstart.ml` contains the two above), and `test/` for the test suite.
 
 
-## OPAM
+## Running the tests
 
-You can install this package via OPAM under the name `ocaml-sat-solvers`.
-
-
-## Commands
-
-
-### Build and test
+From the repository root:
 
 ```
-dune build
 dune test
 ```
 
-`dune test` exercises every registered backend, including those listed in
-`OCAML_SAT_SOLVERS_IPASIR`.
+This builds and runs `test/test_sat.ml` against every registered solver: the
+built-in ones, a tiny IPASIR test solver compiled from `test/tiny_ipasir.c`
+(so the IPASIR bindings are tested even without any solver installed), and
+every library listed in `OCAML_SAT_SOLVERS_IPASIR`. Each solver is checked
+on fixed and random problems (validated against brute force), incremental
+solving, assumptions, time limits and the `satWrapper` encodings. The output
+names each solver tested and ends with `all tests passed`, or lists every
+failed check as `FAIL [solver] check`.
 
-### Release
+dune caches test results: if nothing changed since the last successful run,
+`dune test` prints nothing. To run the tests anyway, e.g. after installing a
+new solver library:
 
-1. Change version in `dune-project`.
+```
+dune test --force
+```
+
+To test only particular IPASIR solvers, set the variable for one run:
+
+```
+OCAML_SAT_SOLVERS_IPASIR=/usr/local/lib/libipasirlingeling.dylib dune test --force
+```
+
+The compiled test program can also be run directly; it takes the test solver
+library as its argument:
+
+```
+./_build/default/test/test_sat.exe _build/default/test/libtinyipasir.so
+```
+
+
+## Running the demos
+
+The programs in `demos/` take `--changesat <solver>` to choose a solver and
+`--help` to list options and the available solvers. Run them with
+`dune exec` (arguments after `--`):
+
+- `quickstart`: the two examples from [Usage](#usage).
+  `dune exec demos/quickstart.exe`
+- `tester1`: factorises a number by encoding multiplication as SAT; prints
+  timings. Primes are the hard case.
+  `dune exec demos/tester1.exe -- --changesat cadical 1000000007`
+- `tester2`: for each length up to `--max-length` (default 20), decides with
+  one incremental solver whether a small grammar derives a word of that
+  length. `--verbose` prints every clause.
+  `dune exec demos/tester2.exe -- --max-length 9`
+- `tester3`: smallest possible check; `{x}` and `{-x}` must be
+  unsatisfiable. `dune exec demos/tester3.exe`
+
+
+## Troubleshooting
+
+- **`ocaml-sat-solvers: OCAML_SAT_SOLVERS_IPASIR: Ipasir.load: cannot load
+  ...`** on stderr: a listed library is missing or not a loadable shared
+  library for this machine. The program continues without that solver.
+- **`... does not export ipasir_signature`** (or another `ipasir_*` symbol):
+  the library is a solver's own API, not IPASIR. Build the matching shim in
+  `ipasir-shims/`.
+- **A solver is missing from `--help`** although it is in `~/.profile`: the
+  variable is only read by new shells; run `source ~/.profile` or open a new
+  terminal.
+- **`Fatal error: exception Not_found`** with `--changesat`, or `Not_found`
+  from `Sat_solver.create ~backend`, or **`OCAML_SAT_SOLVERS_DEFAULT: unknown
+  solver`**: the name is not registered. Use an identifier shown by `--help`;
+  it is derived from the solver's signature (e.g. `cadical`, not
+  `libcadical`).
+- **`set_time_limit: not supported by this solver`**: `internal` and the opam
+  `minisat` binding have no time limits; use an IPASIR solver.
+- **`dune test` prints nothing**: the cached result is still valid; use
+  `dune test --force`.
+- **CryptoMiniSat stops loading** after uninstalling GMP: the shim links
+  GMP dynamically (from `/opt/local/lib` with MacPorts).
+
+
+## Releasing
+
+1. Change the version in `dune-project` and run `dune build` (this updates
+   `ocaml-sat-solvers.opam`).
 2. Update `CHANGES.md`.
-3. Run `dune build`.
-4. Commit
+3. Commit, tag and push:
 ```
-  git status
   git add -A
-  git commit -m "message"
-  git tag v0.x [--force]
-  git push origin master --tags [--force]
+  git commit -m "release v1.0"
+  git tag v1.0
+  git push origin master --tags
 ```
-5. Release
+4. Release:
 ```
   dune-release tag
   dune-release distrib
   dune-release publish
   dune-release opam pkg
   dune-release opam submit
-```  
+```

@@ -21,6 +21,9 @@
 - Fixed InternalSAT reporting satisfiable for contradictory assumptions
   (e.g. both `x` and `-x`).
 - Test suite (`dune test`).
+- Demos: `tester2` stops at `--max-length` (default 20) and prints clauses
+  only with `--verbose`; `tester3` prints its result.
+- README: installation, running tests and demos, troubleshooting.
 
 ## v0.8
 
