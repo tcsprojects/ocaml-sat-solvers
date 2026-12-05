@@ -217,14 +217,15 @@ library as its argument:
 
 ## Running the demos
 
-The programs in `demos/` take `--changesat <solver>` to choose a solver and
-`--help` to list options and the available solvers. Run them with
-`dune exec` (arguments after `--`):
+`tester1`, `tester2` and `tester3` take `--changesat <solver>` to choose a
+solver and `--help` to list their options and the available solvers;
+`quickstart` always uses the default solver. Run them with `dune exec`
+(program arguments go after `--`):
 
 - `quickstart`: the two examples from [Usage](#usage).
   `dune exec demos/quickstart.exe`
-- `tester1`: factorises a number by encoding multiplication as SAT; prints
-  timings. Primes are the hard case.
+- `tester1`: factorises a number (at least 2) into primes by encoding
+  multiplication as SAT; prints timings. Primes are the hard case.
   `dune exec demos/tester1.exe -- --changesat cadical 1000000007`
 - `tester2`: for each length up to `--max-length` (default 20), decides with
   one incremental solver whether a small grammar derives a word of that
@@ -245,11 +246,11 @@ The programs in `demos/` take `--changesat <solver>` to choose a solver and
 - **A solver is missing from `--help`** although it is in `~/.profile`: the
   variable is only read by new shells; run `source ~/.profile` or open a new
   terminal.
-- **`Fatal error: exception Not_found`** with `--changesat`, or `Not_found`
-  from `Sat_solver.create ~backend`, or **`OCAML_SAT_SOLVERS_DEFAULT: unknown
-  solver`**: the name is not registered. Use an identifier shown by `--help`;
-  it is derived from the solver's signature (e.g. `cadical`, not
-  `libcadical`).
+- **`unknown solver`** from a demo's `--changesat` or from
+  `OCAML_SAT_SOLVERS_DEFAULT`, or `Not_found` from
+  `Sat_solver.create ~backend` / `Satsolvers.find_solver`: the name is not
+  registered. Use an identifier listed by a demo's `--help`; it is derived
+  from the solver's signature (e.g. `cadical`, not `libcadical`).
 - **`set_time_limit: not supported by this solver`**: `internal` and the opam
   `minisat` binding have no time limits; use an IPASIR solver.
 - **`dune test` prints nothing**: the cached result is still valid; use

@@ -23,6 +23,8 @@
 - Test suite (`dune test`).
 - Demos: `tester2` stops at `--max-length` (default 20) and prints clauses
   only with `--verbose`; `tester3` prints its result.
+  All demos print correct usage lines and report invalid arguments and
+  unknown solvers instead of crashing.
 - README: installation, running tests and demos, troubleshooting.
 
 ## v0.8

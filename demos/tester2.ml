@@ -1,5 +1,4 @@
 open Satwrapper;;
-open Arg ;;
 
 type rlgrammar = { start : string;
                    terminals : string list;
@@ -124,39 +123,24 @@ let check _ =
   in
   add_clause_array [| Po(D("#",0)) |];
   List.iter (fun a -> add_clause_array [| Ne(D(a,0)) |]) (grammar.terminals @ grammar.nonterminals);
-  check_engine 1;
+  if !max_length >= 1 then check_engine 1;
   print_string (Timing.report_times timetable ^ "\n");
   solver#dispose
 
 
-let list_format formater = function
-	[] -> "[]"
-|   (h::t) -> (List.fold_left (fun s i -> s ^ ", " ^ (formater i)) ("[" ^ (formater h)) t) ^ "]";;
-
-module CommandLine =
-struct
-
-  let satsolv = Satsolvers.get_list ()
-
-  let speclist =  [("--max-length", Set_int max_length,
-                      "\n     check words up to this length (default 20)");
-                   ("--verbose", Set verbose,
-                      "\n     print every clause and the timings of each step");
-                   ("--changesat", String (fun s -> Satsolvers.set_default s),
-                      "\n     select sat solver; " ^ if satsolv = [] then "no sat solvers included!" else (
-			      "default is " ^ ((Satsolvers.get_default ())#identifier) ^
-	              "\n     available: " ^ list_format (fun f -> f#identifier) (Satsolvers.get_list ())))]
-
-  let header = "Right-linear grammar emptiness checker\nAuthors: Oliver Friedmann and Martin Lange, 2011\n\n"
-
-  let usage = (header ^ "Usage: tester2\n" ^
-                        "For each length 1, 2, ..., decides with one incremental SAT solver whether a\n" ^
-                        "(hardcoded) right-linear grammar derives a word of that length, and shows one.\n\nOptions are")
-end ;;
-
-open CommandLine ;;
-
-
-let _ =
-    Arg.parse speclist (fun _ -> ()) usage;
-    check () 
+let () =
+  let spec = [
+      ("--max-length", Arg.Int (fun n ->
+           if n >= 1 then max_length := n
+           else raise (Arg.Bad "--max-length must be at least 1")),
+       "<n> check words up to length <n> (default 20)");
+      ("--verbose", Arg.Set verbose, " print every clause and the timings of each step");
+      Demo_cli.changesat ]
+  in
+  let usage = Demo_cli.usage
+      ~title:"Right-linear grammar emptiness checker -- Oliver Friedmann and Martin Lange, 2011"
+      ~args:""
+      ~description:"For each length 1, 2, ..., decides with one incremental SAT solver whether a\n(hardcoded) right-linear grammar derives a word of that length, and shows one."
+  in
+  Arg.parse spec (Demo_cli.no_anonymous spec usage) usage;
+  check ()
