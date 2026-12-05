@@ -71,6 +71,14 @@ let test_sat_solver be =
       let a = new_var s in
       add_clause s [a]; add_clause s [-a];
       check "unit conflict" (solve s = Unsat));
+  (* a variable that never occurs in a clause *)
+  with_solver ~backend:be (fun s ->
+      let a = new_var s in
+      let unused = new_var s in
+      add_clause s [a];
+      check "unused var: sat" (solve s = Sat);
+      check "unused var: value does not crash" (match value s unused with _ -> true);
+      check "unused var: model has it" (Array.length (model s) = 3));
   (* invalid literals *)
   with_solver ~backend:be (fun s ->
       let _ = new_var s in
@@ -106,6 +114,34 @@ let test_sat_solver be =
       | Unsat -> ()  (* solved within the limit: fine *)
       | Sat -> check "php 14/13 is unsat" false
       | exception Failure _ -> ());
+  (* incremental random 3-SAT: clauses arrive in batches, each followed by
+     solves under random assumptions; validated against brute force *)
+  for _ = 1 to 10 do
+    let nvars = 12 in
+    with_solver ~backend:be (fun s ->
+        for _ = 1 to nvars do ignore (new_var s) done;
+        let cnf = ref [] in
+        for _ = 1 to 8 do
+          let batch = random_cnf nvars 8 3 in
+          List.iter (add_clause s) batch;
+          cnf := batch @ !cnf;
+          for _ = 1 to 3 do
+            let assumptions = List.init (Random.State.int rng 4) (fun _ ->
+                let v = 1 + Random.State.int rng nvars in
+                if Random.State.bool rng then v else -v) in
+            let with_units = List.map (fun l -> [l]) assumptions @ !cnf in
+            let expected = brute_force_sat nvars with_units in
+            match solve ~assumptions s with
+            | Sat ->
+              check "incremental: sat agrees" expected;
+              let m = model s in
+              check "incremental: model satisfies formula and assumptions"
+                (satisfies (fun v -> m.(v)) with_units)
+            | Unsat -> check "incremental: unsat agrees" (not expected)
+            | Unknown msg -> check ("incremental: unknown " ^ msg) false
+          done
+        done)
+  done;
   (* random 3-SAT, validated against brute force *)
   for _ = 1 to 40 do
     let nvars = 10 in

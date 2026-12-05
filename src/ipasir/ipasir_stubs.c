@@ -50,7 +50,21 @@ typedef struct {
   void *solver;          /* NULL once released */
   double deadline;       /* absolute time in seconds; <= 0 means none */
   int terminate_installed;
+  int32_t max_var;       /* largest variable passed to the solver so far */
 } ipasir_solver;
+
+/* IPASIR only defines ipasir_val / ipasir_failed for variables the solver
+   has seen; some implementations read out of bounds otherwise. */
+static void note_var(ipasir_solver *s, int32_t lit)
+{
+  int32_t v = lit < 0 ? -lit : lit;
+  if (v > s->max_var) s->max_var = v;
+}
+
+static int seen(ipasir_solver *s, int32_t lit)
+{
+  return (lit < 0 ? -lit : lit) <= s->max_var;
+}
 
 /* ---------------------------------------------------------------------- */
 /* Dynamic loading                                                         */
@@ -260,7 +274,9 @@ CAMLprim value ocaml_ipasir_is_released(value v_s)
 CAMLprim value ocaml_ipasir_add(value v_s, value v_lit)
 {
   ipasir_solver *s = live_solver(v_s, "add");
-  s->lib->add(s->solver, to_lit(v_lit, 1, "add"));
+  int32_t lit = to_lit(v_lit, 1, "add");
+  note_var(s, lit);
+  s->lib->add(s->solver, lit);
   return Val_unit;
 }
 
@@ -269,7 +285,11 @@ CAMLprim value ocaml_ipasir_add_clause(value v_s, value v_arr)
   ipasir_solver *s = live_solver(v_s, "add_clause");
   mlsize_t n = Wosize_val(v_arr), i;
   for (i = 0; i < n; i++) (void) to_lit(Field(v_arr, i), 0, "add_clause");
-  for (i = 0; i < n; i++) s->lib->add(s->solver, (int32_t) Long_val(Field(v_arr, i)));
+  for (i = 0; i < n; i++) {
+    int32_t lit = (int32_t) Long_val(Field(v_arr, i));
+    note_var(s, lit);
+    s->lib->add(s->solver, lit);
+  }
   s->lib->add(s->solver, 0);
   return Val_unit;
 }
@@ -278,7 +298,9 @@ CAMLprim value ocaml_ipasir_assume(value v_s, value v_lit)
 {
   ipasir_solver *s = live_solver(v_s, "assume");
   if (s->lib->assume == NULL) caml_failwith("Ipasir.assume: this solver does not support assumptions");
-  s->lib->assume(s->solver, to_lit(v_lit, 0, "assume"));
+  int32_t lit = to_lit(v_lit, 0, "assume");
+  note_var(s, lit);
+  s->lib->assume(s->solver, lit);
   return Val_unit;
 }
 
@@ -313,12 +335,16 @@ CAMLprim value ocaml_ipasir_solve(value v_s, value v_timeout)
 CAMLprim value ocaml_ipasir_val(value v_s, value v_lit)
 {
   ipasir_solver *s = live_solver(v_s, "value");
-  return Val_long(s->lib->val(s->solver, to_lit(v_lit, 0, "value")));
+  int32_t lit = to_lit(v_lit, 0, "value");
+  if (!seen(s, lit)) return Val_long(0);
+  return Val_long(s->lib->val(s->solver, lit));
 }
 
 CAMLprim value ocaml_ipasir_failed(value v_s, value v_lit)
 {
   ipasir_solver *s = live_solver(v_s, "failed");
   if (s->lib->failed == NULL) caml_failwith("Ipasir.failed: this solver does not support ipasir_failed");
-  return Val_bool(s->lib->failed(s->solver, to_lit(v_lit, 0, "failed")) != 0);
+  int32_t lit = to_lit(v_lit, 0, "failed");
+  if (!seen(s, lit)) return Val_false;
+  return Val_bool(s->lib->failed(s->solver, lit) != 0);
 }
