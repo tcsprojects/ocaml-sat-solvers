@@ -1,6 +1,6 @@
 (lang dune 3.10)
 (name ocaml-sat-solvers)
-(version 0.8)
+(version 1.0)
 
 (generate_opam_files true)
 
