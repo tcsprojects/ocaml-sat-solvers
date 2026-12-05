@@ -9,7 +9,7 @@ let format_solve_result = function
 |	SolveSatisfiable -> "Satisfiable"
 
 class virtual abstractSolver =
-        object
+        object (self)
 	  method virtual dispose: unit
 	  method virtual add_variable: int
 	  method virtual add_clause: int array -> unit
@@ -18,6 +18,11 @@ class virtual abstractSolver =
 	  method virtual get_assignment: int -> bool
 	  method incremental_reset = ()
 	  method virtual print_dimacs: out_channel -> unit
+	  method get_assignment_opt v = Some (self#get_assignment v)
+	  method failed_assumption (_: int) : bool =
+	    failwith "failed_assumption: not supported by this solver"
+	  method set_time_limit (t: float option) =
+	    if t <> None then failwith "set_time_limit: not supported by this solver"
 end
 
 class virtual solverFactory =
@@ -98,6 +103,13 @@ class ['a] satWrapper (factory: solverFactory) (maybe_timetable: Timing.timetabl
       )
       else failwith "satWrapper.solve_with_assumptions: Already solved or disposed."
       
+    method set_time_limit t = solver#set_time_limit t
+
+    method failed_assumption l =
+      if !state = SolverSolved && !solve_result = SolveUnsatisfiable
+      then solver#failed_assumption (self#translate_literal l)
+      else failwith "satWrapper.failed_assumption: not in unsatisfiable state"
+
     method show_state =
       let sstate = function SolverSolved -> "Solved"
                           | SolverInit -> "Init"

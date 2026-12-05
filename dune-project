@@ -9,12 +9,12 @@
 (package
  (name ocaml-sat-solvers)
  (synopsis "An abstraction layer for integrating SAT Solvers into OCaml")
- (description "An abstraction layer for integrating SAT Solvers into OCaml.")
+ (description "A common interface for using SAT solvers from OCaml: any IPASIR solver (CaDiCaL, Glucose, CryptoMiniSat, Lingeling, MiniSat, ...) loaded at runtime, the MiniSat 2.2 opam binding, and a built-in DPLL solver, together with CNF encodings of cardinality constraints, arithmetic and formulas.")
  (depends
-   (ocaml (>= 4.8))
+   (ocaml (>= 4.08))
    dune
-   (minisat (>= 0.4))
  )
+ (depopts minisat)
  (license "BSD-3-clause")
  (authors "Oliver Friedmann" "Martin Lange") 
  (maintainers "Oliver Friedmann" "Martin Lange")

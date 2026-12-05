@@ -12,6 +12,20 @@ object
 	method virtual get_assignment: int -> bool
 	method incremental_reset: unit
 	method virtual print_dimacs: out_channel -> unit
+
+	(* Optional capabilities; the defaults are derived from the above or raise
+	   Failure. Backends override them where supported. *)
+
+	method get_assignment_opt: int -> bool option
+	(* None: the solver left the variable unassigned (don't care). *)
+
+	method failed_assumption: int -> bool
+	(* After solve_with_assumptions returned Unsatisfiable: whether the given
+	   assumption literal was used in the proof. *)
+
+	method set_time_limit: float option -> unit
+	(* Wall-clock limit in seconds for subsequent solve calls; exceeding it
+	   yields SolveFailure. None removes the limit. *)
 end
 
 class virtual solverFactory :
@@ -50,6 +64,14 @@ object
   method solve: unit
 
   method solve_with_assumptions: ('a literal list) -> unit
+
+  method set_time_limit: float option -> unit
+  (* Wall-clock limit in seconds for subsequent solves (if the backend
+     supports it); when exceeded, the result is SolveFailure. *)
+
+  method failed_assumption: 'a literal -> bool
+  (* After solve_with_assumptions gave SolveUnsatisfiable: whether the
+     assumption was needed for the proof (if the backend supports it). *)
 
   method show_state: string
        

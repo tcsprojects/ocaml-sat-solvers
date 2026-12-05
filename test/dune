@@ -1,0 +1,11 @@
+(rule
+ (targets libtinyipasir.so)
+ (deps tiny_ipasir.c)
+ (action
+  (run %{cc} -shared -fPIC -O1 -o %{targets} %{deps})))
+
+(test
+ (name test_sat)
+ (libraries ocaml-sat-solvers unix)
+ (deps libtinyipasir.so)
+ (action (run %{test} %{dep:libtinyipasir.so})))
