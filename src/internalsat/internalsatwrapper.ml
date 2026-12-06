@@ -118,7 +118,10 @@ object (this) inherit abstractSolver
             print_string ("Current clauses: "  ^ show_clauses !clauses ^ "\n"); flush stdout;
             print_string ("Implementing assumptions { " ^ String.concat ", " (List.map (fun l -> "{" ^ string_of_int l ^ "}") lits) ^ " }\n"); flush stdout;
             *)
-            let (litmap,initclauses) = List.fold_left (fun (lm,cls) -> fun l -> (LitSet.add l lm, replaceLitInClauses l cls))
+            let (litmap,initclauses) = List.fold_left (fun (lm,cls) -> fun l ->
+                                                         (* contradictory assumptions *)
+                                                         if LitSet.mem (-l) lm then raise Unsat;
+                                                         (LitSet.add l lm, replaceLitInClauses l cls))
                                          (LitSet.empty,!clauses)
                                          lits
             in

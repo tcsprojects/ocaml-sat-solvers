@@ -1,5 +1,5 @@
 (executables
- (names tester1 tester2 tester3)
- (modules tester1 tester2 tester3)
+ (names tester1 tester2 tester3 quickstart)
+ (modules tester1 tester2 tester3 quickstart demo_cli)
  (libraries ocaml_sat_solvers)
 )
