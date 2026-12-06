@@ -12,8 +12,8 @@ It is developed and maintained by:
 It provides one interface to many SAT solvers:
 
 - **Any IPASIR solver**, loaded at runtime from a shared library: CaDiCaL
-  directly; CryptoMiniSat, Glucose, Lingeling, PicoSAT and MiniSat 2.x
-  through the adapters ("shims") in `ipasir-shims/`.
+  directly; CryptoMiniSat, Glucose, Lingeling, PicoSAT, MiniSat 2.x and the
+  Z3 theorem prover through the adapters ("shims") in `ipasir-shims/`.
   [IPASIR](https://github.com/biotomas/ipasir) is the standard C interface of
   the SAT competition's incremental track. No solver is needed at build time,
   and several can be used side by side.
@@ -108,8 +108,8 @@ To see which solvers are registered, run any of the demos with `--help`, e.g.
 ## Installing solver libraries
 
 Tested so far (macOS): CaDiCaL 3.1.0, CryptoMiniSat 5.18.1, Glucose 4.2.1,
-Lingeling 1.0.0, PicoSAT 965 and MiniSat 2.2 (all but CaDiCaL via the
-shims).
+Lingeling 1.0.0, PicoSAT 965, MiniSat 2.2 and Z3 4.15.4 (all but CaDiCaL
+via the shims).
 
 - **CaDiCaL**: `CXXFLAGS=-fPIC ./configure && make`, then
   `c++ -shared -o libcadical.so -Wl,--whole-archive build/libcadical.a -Wl,--no-whole-archive`
@@ -132,6 +132,13 @@ shims).
   the top of `ipasir-shims/cryptominisat/Makefile`. (CryptoMiniSat's own
   IPASIR library also works, but it ignores time limits: its
   `ipasir_set_terminate` does nothing.)
+- **Z3**: with Z3 installed (MacPorts `z3`, Homebrew `z3`, Debian/Ubuntu
+  `libz3-dev`): `make -C ipasir-shims/z3 Z3_PREFIX=/opt/local` (or
+  `/opt/homebrew`, `/usr`). The shim uses Z3 as a propositional SAT solver;
+  on pure CNF it is usually slower than the dedicated SAT solvers, but its
+  results can serve as an independent check. It links to Z3's shared
+  library, which must stay installed. Z3's SMT features (arithmetic,
+  bit-vectors, ...) are not available through this interface.
 - Other solvers: see the [IPASIR repository](https://github.com/biotomas/ipasir)
   for wrappers; build them as shared libraries.
 
@@ -267,6 +274,8 @@ solver and `--help` to list their options and the available solvers;
   `dune test --force`.
 - **CryptoMiniSat stops loading** after uninstalling GMP: the shim links
   GMP dynamically (from `/opt/local/lib` with MacPorts).
+- **Z3 stops loading** after uninstalling or upgrading Z3 to a new major
+  version: the shim links Z3's shared library dynamically; rebuild it.
 
 
 ## Releasing

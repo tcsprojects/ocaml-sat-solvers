@@ -7,8 +7,10 @@
   failed assumptions and time limits. Model queries for variables the solver
   has never seen are answered without calling it (some IPASIR libraries read
   out of bounds there).
-- IPASIR shims for MiniSat 2.2, PicoSAT, Glucose 4.2, Lingeling and
-  CryptoMiniSat 5 (with working time limits) in `ipasir-shims/`.
+- IPASIR shims for MiniSat 2.2, PicoSAT, Glucose 4.2, Lingeling,
+  CryptoMiniSat 5 (with working time limits) and Z3 (used as a SAT solver;
+  replaces the former Z3 backend, which needed the opam package `z3`) in
+  `ipasir-shims/`.
 - New lightweight, incremental interface `Sat_solver`.
 - `satWrapper`: new methods `set_time_limit` and `failed_assumption`;
   `abstractSolver`: new methods `get_assignment_opt`, `failed_assumption`,
