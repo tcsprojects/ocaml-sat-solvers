@@ -260,43 +260,16 @@ let test_ipasir path =
        | _ -> check "time limit gives Unknown" false);
       check "time limit respected" (Unix.gettimeofday () -. t0 < 5.0))
 
-(* libraries registered from the environment are loaded on first use *)
-let test_ipasir_lazy path =
-  current := "ipasir-lazy";
-  check "identifier_of_path cadical" (Ipasirwrapper.identifier_of_path "/usr/local/lib/libcadical.dylib" = "cadical");
-  check "identifier_of_path shim" (Ipasirwrapper.identifier_of_path "libipasirglucose.so" = "glucose");
-  check "identifier_of_path versioned" (Ipasirwrapper.identifier_of_path "libcadical.2.1.dylib" = "cadical");
-  check "identifier_of_path tiny" (Ipasirwrapper.identifier_of_path path = "tinyipasir");
-  check "register_lazy missing file fails"
-    (raises (fun () -> Ipasirwrapper.register_lazy "/nonexistent/libfoo.so"));
-  let f = Ipasirwrapper.register_lazy ~identifier:"tinylazy" path in
-  check "lazy identifier" (f#identifier = "tinylazy" && Satsolvers.mem_solver "tinylazy");
-  check "lazy copyright needs no loading" (f#copyright = "see " ^ path);
-  Sat_solver.with_solver ~backend:"tinylazy" (fun s ->
-      let a = Sat_solver.new_var s in
-      Sat_solver.add_clause s [a];
-      check "lazy solve" (Sat_solver.solve s = Sat_solver.Sat));
-  check "lazy description" (f#description = "tinydpll-0.1 (IPASIR)");
-  (* an existing file that is not a library: registration succeeds,
-     using it fails, and keeps failing *)
-  let bogus = Filename.temp_file "libbogus" ".so" in
-  let g = Ipasirwrapper.register_lazy ~identifier:"bogus" bogus in
-  check "bogus registered" (Satsolvers.mem_solver "bogus");
-  check "bogus fails on use" (raises (fun () -> g#new_instance));
-  check "bogus fails again" (raises (fun () -> g#new_instance));
-  Sys.remove bogus
-
 let () =
   let path = if Array.length Sys.argv > 1 then Sys.argv.(1) else failwith "usage: test_sat <ipasir lib>" in
   let path = if Filename.is_relative path then Filename.concat (Sys.getcwd ()) path else path in
   ignore (Satsolvers.register_ipasir path);
   test_ipasir path;
-  test_ipasir_lazy path;
   List.iter (fun f ->
       current := f#identifier;
       Printf.printf "testing backend %-12s %s\n%!" f#identifier f#description;
       test_sat_solver f#identifier;
       test_satwrapper f)
-    (List.filter (fun f -> f#identifier <> "bogus") (List.rev (Satsolvers.get_list ())));
+    (List.rev (Satsolvers.get_list ()));
   if !failures > 0 then (Printf.printf "%d check(s) failed\n" !failures; exit 1)
   else print_endline "all tests passed"

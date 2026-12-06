@@ -3,8 +3,7 @@
     At startup the following are registered, each later one becoming the
     default: the internal DPLL solver ["internal"]; ["minisat"] if the opam
     package [minisat] was installed at build time; every IPASIR library
-    listed in [OCAML_SAT_SOLVERS_IPASIR] (see {!Ipasirwrapper.env_var}; each is
-    loaded only when a solver instance is first created).
+    listed in [OCAML_SAT_SOLVERS_IPASIR] (see {!Ipasirwrapper.env_var}).
     The environment variable [OCAML_SAT_SOLVERS_DEFAULT] can name the default
     explicitly. *)
 

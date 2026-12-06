@@ -61,51 +61,27 @@ let identifier_of_signature sg =
   let id = String.sub sg 0 (stop 0) in
   if id = "" then "ipasir" else id
 
-let identifier_of_path path =
-  let base = Filename.basename path in
-  let base = match String.index_opt base '.' with Some i -> String.sub base 0 i | None -> base in
-  let strip pre s =
-    let n = String.length pre in
-    if String.length s > n && String.lowercase_ascii (String.sub s 0 n) = pre
-    then String.sub s n (String.length s - n) else s in
-  identifier_of_signature (strip "ipasir" (strip "lib" base))
-
-(* The library is loaded when it is first needed: when a solver instance is
-   created or the description is asked for. *)
-class ipasirSolverFactoryOfLazy ~identifier ~path (lib: Ipasir.library Lazy.t) =
+class ipasirSolverFactory ?identifier (lib: Ipasir.library) =
+  let id = match identifier with Some i -> i | None -> identifier_of_signature (Ipasir.signature lib) in
 object inherit solverFactory
-  method description = Ipasir.signature (Lazy.force lib) ^ " (IPASIR)"
-  method identifier = identifier
-  method short_identifier = identifier
-  method copyright = "see " ^ path
+  method description = Ipasir.signature lib ^ " (IPASIR)"
+  method identifier = id
+  method short_identifier = id
+  method copyright = "see " ^ Ipasir.path lib
   method url = "https://github.com/biotomas/ipasir"
-  method new_timed_instance timetable = (new ipasirSolver (Lazy.force lib) timetable :> abstractSolver)
-  method library = Lazy.force lib
+  method new_timed_instance timetable = (new ipasirSolver lib timetable :> abstractSolver)
+  method library = lib
 end
 
-class ipasirSolverFactory ?identifier (lib: Ipasir.library) =
-  let identifier = match identifier with Some i -> i | None -> identifier_of_signature (Ipasir.signature lib) in
-object inherit ipasirSolverFactoryOfLazy ~identifier ~path:(Ipasir.path lib) (Lazy.from_val lib) end
-
 let factory_of_path ?identifier path = new ipasirSolverFactory ?identifier (Ipasir.load path)
-
-let fresh_identifier base =
-  let rec fresh i =
-    let id = match i with 0 -> base | 1 -> base ^ "-ipasir" | n -> base ^ "-ipasir" ^ string_of_int n in
-    if Satsolverregistry.mem_solver id then fresh (i + 1) else id in
-  fresh 0
 
 let register ?identifier path =
   let lib = Ipasir.load path in
   let base = match identifier with Some i -> i | None -> identifier_of_signature (Ipasir.signature lib) in
-  let f = new ipasirSolverFactory ~identifier:(fresh_identifier base) lib in
-  Satsolverregistry.register_solver (f :> solverFactory);
-  f
-
-let register_lazy ?identifier path =
-  if not (Sys.file_exists path) then failwith ("cannot load " ^ path ^ ": no such file");
-  let base = match identifier with Some i -> i | None -> identifier_of_path path in
-  let f = new ipasirSolverFactoryOfLazy ~identifier:(fresh_identifier base) ~path (lazy (Ipasir.load path)) in
+  let rec fresh i =
+    let id = match i with 0 -> base | 1 -> base ^ "-ipasir" | n -> base ^ "-ipasir" ^ string_of_int n in
+    if Satsolverregistry.mem_solver id then fresh (i + 1) else id in
+  let f = new ipasirSolverFactory ~identifier:(fresh 0) lib in
   Satsolverregistry.register_solver (f :> solverFactory);
   f
 
@@ -123,5 +99,5 @@ let register_from_env () =
         let identifier, path = match String.index_opt entry '=' with
           | Some i -> Some (String.sub entry 0 i), String.sub entry (i + 1) (String.length entry - i - 1)
           | None -> None, entry in
-        try ignore (register_lazy ?identifier path)
+        try ignore (register ?identifier path)
         with Failure msg -> prerr_endline ("ocaml-sat-solvers: " ^ env_var ^ ": " ^ msg))

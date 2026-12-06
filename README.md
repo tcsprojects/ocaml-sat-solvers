@@ -86,15 +86,20 @@ or from OCaml:
 let cadical = Satsolvers.register_ipasir "/usr/local/lib/libcadical.so"
 ```
 
-Libraries from the environment are only loaded when a solver instance is
-first created, so listing many of them does not slow down program start.
-Their identifier comes from the file name, without a leading `lib` and
-`ipasir` and without the extension (`libcadical.dylib` → `cadical`,
-`libipasirglucose.so` → `glucose`), unless given as `name=path`.
-`register_ipasir` loads the library immediately and derives the identifier
-from its IPASIR signature (`cadical-2.1.3` → `cadical`). The most recently
-registered solver is the default; at startup the order is `internal`, then
-`minisat`, then the IPASIR libraries from the environment.
+The identifier is derived from the solver's IPASIR signature (`cadical`,
+`glucose4`, `minisat`, ...). The most recently registered solver is the
+default; at startup the order is `internal`, then `minisat`, then the IPASIR
+libraries from the environment.
+
+Every library listed in `OCAML_SAT_SOLVERS_IPASIR` is loaded when the
+program starts, so a library that is missing or not an IPASIR solver is
+reported right away. Loading takes a few milliseconds per library (about
+18 ms for five on a recent Mac). If a program is started very often, list
+only the solvers it needs, for example for a single run:
+
+```
+OCAML_SAT_SOLVERS_IPASIR=/usr/local/lib/libcadical.dylib ./myprogram
+```
 
 To see which solvers are registered, run any of the demos with `--help`, e.g.
 `dune exec demos/tester1.exe -- --help`.
@@ -242,13 +247,9 @@ solver and `--help` to list their options and the available solvers;
 
 ## Troubleshooting
 
-- **`ocaml-sat-solvers: OCAML_SAT_SOLVERS_IPASIR: cannot load ...: no such
-  file`** on stderr at startup: a listed library does not exist. The program
-  continues without that solver.
-- **`Failure "Ipasir.load: cannot load ..."`** when a solver is used: the
-  file exists but is not a loadable shared library for this machine.
-  Libraries from the environment are only loaded on first use, so this only
-  shows up then.
+- **`ocaml-sat-solvers: OCAML_SAT_SOLVERS_IPASIR: Ipasir.load: cannot load
+  ...`** on stderr: a listed library is missing or not a loadable shared
+  library for this machine. The program continues without that solver.
 - **`... does not export ipasir_signature`** (or another `ipasir_*` symbol):
   the library is a solver's own API, not IPASIR. Build the matching shim in
   `ipasir-shims/`.
@@ -258,8 +259,8 @@ solver and `--help` to list their options and the available solvers;
 - **`unknown solver`** from a demo's `--changesat` or from
   `OCAML_SAT_SOLVERS_DEFAULT`, or `Not_found` from
   `Sat_solver.create ~backend` / `Satsolvers.find_solver`: the name is not
-  registered. Use an identifier listed by a demo's `--help` (e.g. `cadical`,
-  not `libcadical`).
+  registered. Use an identifier listed by a demo's `--help`; it is derived
+  from the solver's signature (e.g. `cadical`, not `libcadical`).
 - **`set_time_limit: not supported by this solver`**: `internal` and the opam
   `minisat` binding have no time limits; use an IPASIR solver.
 - **`dune test` prints nothing**: the cached result is still valid; use

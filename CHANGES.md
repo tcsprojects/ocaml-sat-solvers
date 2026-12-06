@@ -7,8 +7,6 @@
   failed assumptions and time limits. Model queries for variables the solver
   has never seen are answered without calling it (some IPASIR libraries read
   out of bounds there).
-  Libraries from the environment are loaded on first use (identifier from
-  the file name), so listing many costs no startup time.
 - IPASIR shims for MiniSat 2.2, PicoSAT, Glucose 4.2, Lingeling and
   CryptoMiniSat 5 (with working time limits) in `ipasir-shims/`.
 - New lightweight, incremental interface `Sat_solver`.
