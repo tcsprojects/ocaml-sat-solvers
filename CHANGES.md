@@ -1,4 +1,4 @@
-## v1.0 (unreleased)
+## v1.0 (2026-12-07)
 
 - New backend: any IPASIR solver (CaDiCaL, Glucose, CryptoMiniSat, Lingeling,
   MiniSat 2.x, ...), loaded at runtime with `Ipasirwrapper` /
