@@ -18,10 +18,12 @@ jobs:
         ocaml: ["4.14", "5"]
         minisat: [false]
         include:
-          # oldest supported OCaml
+          # oldest supported OCaml; its runtime does not compile as C23,
+          # the default of current GCC
           - os: ubuntu-latest
             ocaml: "4.08"
             minisat: false
+            cc: gcc -std=gnu11
           # with the optional opam package minisat
           - os: ubuntu-latest
             ocaml: "5"
@@ -29,6 +31,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+
+      - run: echo "CC=${{ matrix.cc }}" >> "$GITHUB_ENV"
+        if: matrix.cc
 
       - uses: ocaml/setup-ocaml@v3
         with:
