@@ -3,6 +3,20 @@
  (public_name ocaml-sat-solvers)
  (wrapped false)
  (flags (:standard -w -32))
- (libraries minisat)
-)
+ (foreign_stubs
+  (language c)
+  (names ipasir_stubs))
+ (c_library_flags (:include c_library_flags.sexp))
+ (libraries
+  (select minisatwrapper.ml from
+   (minisat -> minisatwrapper.real.ml)
+   (-> minisatwrapper.none.ml))))
+
 (include_subdirs unqualified)
+
+; dlopen lives in libdl on older glibc; on macOS/BSD it is in libc.
+(rule
+ (targets c_library_flags.sexp)
+ (action
+  (with-stdout-to %{targets}
+   (system "case %{ocaml-config:system} in linux*) echo '(-ldl)';; *) echo '()';; esac"))))

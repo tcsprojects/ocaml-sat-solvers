@@ -1,5 +1,4 @@
 open Satwrapper;;
-open Arg;;
 
 let msg s = output_string stdout s;;
 
@@ -54,33 +53,23 @@ let rec factorize n =
                                                List.sort compare ((factorize a) @ (factorize b))
 
 
-let list_format formater = function
-	[] -> "[]"
-|   (h::t) -> (List.fold_left (fun s i -> s ^ ", " ^ (formater i)) ("[" ^ (formater h)) t) ^ "]";;
-
-module CommandLine =
-struct
-
-  let satsolv = Satsolvers.get_list ()
-
-  let speclist =  [("--changesat", String (fun s -> Satsolvers.set_default s),
-                      "\n     select sat solver; " ^ if satsolv = [] then "no sat solvers included!" else (
-			      "default is " ^ ((Satsolvers.get_default ())#identifier) ^
-	              "\n     available: " ^ list_format (fun f -> f#identifier) (Satsolvers.get_list ())))]
-
-  let header = "Factorizer\nAuthors: Oliver Friedmann and Martin Lange, 2008\n\n"
-
-  let usage = (header ^ "Usage: tester [number]\n" ^
-                        "Factorizes the given [number] using a SAT solver.\n\nOptions are")
-end ;;
-
-open CommandLine ;;
-
-
-let _ =
-    let numb = ref (-1) in
-    Arg.parse speclist (fun n -> numb := int_of_string n) usage;
-    let n = !numb in
-    if n = -1 then failwith "no number given - try ./tester --help";
+let () =
+  let number = ref None in
+  let rec spec = [Demo_cli.changesat]
+  and usage = Demo_cli.usage
+      ~title:"Factorizer -- Oliver Friedmann and Martin Lange, 2026"
+      ~args:"<number>"
+      ~description:"Factorizes <number> (at least 2) into primes by encoding multiplication as SAT.\nPrimes are the hard case."
+  and anon a =
+    if !number <> None then Demo_cli.fail spec usage ("more than one number given: " ^ a)
+    else match int_of_string_opt a with
+      | Some n when n >= 2 -> number := Some n
+      | Some _ -> Demo_cli.fail spec usage ("the number must be at least 2, not " ^ a)
+      | None -> Demo_cli.fail spec usage ("not a number: " ^ a)
+  in
+  Arg.parse spec anon usage;
+  match !number with
+  | None -> Demo_cli.fail spec usage "no number given"
+  | Some n ->
     msg (string_of_int n ^ " = " ^ String.concat " * " (List.map string_of_int (factorize n)) ^ "\n");
     msg (Timing.report_times timetable ^ "\n")

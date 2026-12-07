@@ -1,5 +1,4 @@
 open Satwrapper;;
-open Arg ;;
 
 type rlgrammar = { start : string;
                    terminals : string list;
@@ -55,12 +54,15 @@ let show = function Po(v) -> showVar v
 
 let timetable = Timing.initial_timetable ()
 
+let max_length = ref 20
+let verbose = ref false
+
 let check _ =
   let solver = new Satwrapper.satWrapper (Satsolvers.get_default ()) (Some timetable) in
 
   let clauses = ref [] in
 
-  let add_clause_array a = print_string ("Adding clause [ " ^ String.concat " , " (List.map show (Array.to_list a)) ^ " ]\n");
+  let add_clause_array a = if !verbose then print_string ("Adding clause [ " ^ String.concat " , " (List.map show (Array.to_list a)) ^ " ]\n");
                            clauses := a :: !clauses
   in
   let add_clause_list l = add_clause_array (Array.of_list l) in
@@ -111,42 +113,34 @@ let check _ =
     | SolveUnsatisfiable -> print_string ("No word of length " ^ string_of_int i ^ " can be derived.\n")
     | SolveFailure(s)    -> print_string ("Something has gone wrong at stage " ^ string_of_int i ^ ": " ^ s ^ "\n"));
 
-    print_string (Timing.report_times timetable ^ "\n");
+    if !verbose then print_string (Timing.report_times timetable ^ "\n");
     solver#incremental_reset;
 
     (* delete clause about starting symbol *)
     add_clause_array [| Po(Start(i)) |];
 
-    (* if i < 10 then *) check_engine (i+1)
+    if i < !max_length then check_engine (i+1)
   in
   add_clause_array [| Po(D("#",0)) |];
   List.iter (fun a -> add_clause_array [| Ne(D(a,0)) |]) (grammar.terminals @ grammar.nonterminals);
-  check_engine 1
+  if !max_length >= 1 then check_engine 1;
+  print_string (Timing.report_times timetable ^ "\n");
+  solver#dispose
 
 
-let list_format formater = function
-	[] -> "[]"
-|   (h::t) -> (List.fold_left (fun s i -> s ^ ", " ^ (formater i)) ("[" ^ (formater h)) t) ^ "]";;
-
-module CommandLine =
-struct
-
-  let satsolv = Satsolvers.get_list ()
-
-  let speclist =  [("--changesat", String (fun s -> Satsolvers.set_default s),
-                      "\n     select sat solver; " ^ if satsolv = [] then "no sat solvers included!" else (
-			      "default is " ^ ((Satsolvers.get_default ())#identifier) ^
-	              "\n     available: " ^ list_format (fun f -> f#identifier) (Satsolvers.get_list ())))]
-
-  let header = "Right-linear grammar emptiness checker\nAuthors: Oliver Friedmann and Martin Lange, 2011\n\n"
-
-  let usage = (header ^ "Usage: tester2\n" ^
-                        "Computes a word recognised by a (hardcoded) right-linear grammar using an incremental SAT solver.\n\nOptions are")
-end ;;
-
-open CommandLine ;;
-
-
-let _ =
-    Arg.parse speclist (fun _ -> ()) usage;
-    check () 
+let () =
+  let spec = [
+      ("--max-length", Arg.Int (fun n ->
+           if n >= 1 then max_length := n
+           else raise (Arg.Bad "--max-length must be at least 1")),
+       "<n> check words up to length <n> (default 20)");
+      ("--verbose", Arg.Set verbose, " print every clause and the timings of each step");
+      Demo_cli.changesat ]
+  in
+  let usage = Demo_cli.usage
+      ~title:"Right-linear grammar emptiness checker -- Oliver Friedmann and Martin Lange, 2011"
+      ~args:""
+      ~description:"For each length 1, 2, ..., decides with one incremental SAT solver whether a\n(hardcoded) right-linear grammar derives a word of that length, and shows one."
+  in
+  Arg.parse spec (Demo_cli.no_anonymous spec usage) usage;
+  check ()

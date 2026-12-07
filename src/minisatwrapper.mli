@@ -1,5 +1,8 @@
 open Satwrapper;;
 
+val available: bool
+
+
 class minisatSolverFactory: object inherit solverFactory
 	method description: string
 	method identifier: string
