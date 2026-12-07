@@ -1,4 +1,4 @@
-## unreleased
+## v1.1 (2026-12-07)
 
 - `minisat` backend: model queries for variables the solver has not seen
   are answered without calling it (the `minisat` binding read past its
