@@ -132,23 +132,23 @@ CAMLprim value ocaml_ipasir_load(value v_path)
   if (lib == NULL) { close_library(h); caml_raise_out_of_memory(); }
   lib->handle = h;
 
-#define REQUIRED(field, name) \
+#define IPASIR_REQUIRED(field, name) \
   do { *(void **) (&lib->field) = lookup(h, name); \
        if (lib->field == NULL) { \
          free(lib); close_library(h); \
          snprintf(msg, sizeof(msg), "Ipasir.load: %s does not export %s", path, name); \
          caml_failwith(msg); } } while (0)
-#define OPTIONAL(field, name) (*(void **) (&lib->field) = lookup(h, name))
+#define IPASIR_OPTIONAL(field, name) (*(void **) (&lib->field) = lookup(h, name))
 
-  REQUIRED(signature, "ipasir_signature");
-  REQUIRED(init, "ipasir_init");
-  REQUIRED(release, "ipasir_release");
-  REQUIRED(add, "ipasir_add");
-  REQUIRED(solve, "ipasir_solve");
-  REQUIRED(val, "ipasir_val");
-  OPTIONAL(assume, "ipasir_assume");
-  OPTIONAL(failed, "ipasir_failed");
-  OPTIONAL(set_terminate, "ipasir_set_terminate");
+  IPASIR_REQUIRED(signature, "ipasir_signature");
+  IPASIR_REQUIRED(init, "ipasir_init");
+  IPASIR_REQUIRED(release, "ipasir_release");
+  IPASIR_REQUIRED(add, "ipasir_add");
+  IPASIR_REQUIRED(solve, "ipasir_solve");
+  IPASIR_REQUIRED(val, "ipasir_val");
+  IPASIR_OPTIONAL(assume, "ipasir_assume");
+  IPASIR_OPTIONAL(failed, "ipasir_failed");
+  IPASIR_OPTIONAL(set_terminate, "ipasir_set_terminate");
 
   v_lib = caml_alloc_custom(&ipasir_lib_ops, sizeof(ipasir_lib *), 0, 1);
   Lib_val(v_lib) = lib;

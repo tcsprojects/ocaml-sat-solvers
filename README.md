@@ -39,11 +39,16 @@ library is built, the `minisat` solver is available without further setup.
 Tested with OCaml 5.1.1 and 4.12.0 (build and full test suite) and 4.08.0
 (compilation of all modules and the C stubs), on macOS.
 
-Version 0.8 is available from opam (`opam install ocaml-sat-solvers`).
-Version 1.0 is not released yet; to use it, pin the repository:
+Install the latest release from opam:
 
 ```
-opam pin add ocaml-sat-solvers git+https://github.com/tcsprojects/ocaml-sat-solvers.git#modernisation
+opam install ocaml-sat-solvers
+```
+
+or pin the development version:
+
+```
+opam pin add ocaml-sat-solvers git+https://github.com/tcsprojects/ocaml-sat-solvers.git
 ```
 
 To build from a checkout instead:
@@ -53,9 +58,6 @@ git clone https://github.com/tcsprojects/ocaml-sat-solvers.git
 cd ocaml-sat-solvers
 dune build
 ```
-
-(Until version 1.0 is merged into `master`, use `git clone -b modernisation
-...`, and drop the `#modernisation` from the pin command afterwards.)
 
 To use the library in your own dune project, add it to your stanza:
 
@@ -289,8 +291,8 @@ solver and `--help` to list their options and the available solvers;
 3. Commit, tag and push:
 ```
   git add -A
-  git commit -m "release v1.0"
-  git tag v1.0
+  git commit -m "release vX.Y"
+  git tag vX.Y
   git push origin master --tags
 ```
 4. Release:

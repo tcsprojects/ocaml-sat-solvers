@@ -14,9 +14,24 @@
 
 (include_subdirs unqualified)
 
-; dlopen lives in libdl on older glibc; on macOS/BSD it is in libc.
+; dlopen lives in libdl on older glibc; on macOS, the BSDs and Windows it
+; needs no extra library. (No shell commands here: they fail on Windows.)
 (rule
  (targets c_library_flags.sexp)
- (action
-  (with-stdout-to %{targets}
-   (system "case %{ocaml-config:system} in linux*) echo '(-ldl)';; *) echo '()';; esac"))))
+ (enabled_if
+  (or
+   (= %{ocaml-config:system} linux)
+   (= %{ocaml-config:system} linux_elf)
+   (= %{ocaml-config:system} linux_eabi)
+   (= %{ocaml-config:system} linux_eabihf)))
+ (action (write-file %{targets} "(-ldl)")))
+
+(rule
+ (targets c_library_flags.sexp)
+ (enabled_if
+  (and
+   (<> %{ocaml-config:system} linux)
+   (<> %{ocaml-config:system} linux_elf)
+   (<> %{ocaml-config:system} linux_eabi)
+   (<> %{ocaml-config:system} linux_eabihf)))
+ (action (write-file %{targets} "()")))
