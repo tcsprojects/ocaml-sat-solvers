@@ -1,3 +1,11 @@
+## v1.0.1 (2026-12-07)
+
+- Fixed the build on Windows: the rule choosing the C link flags used a
+  shell command, which `cmd.exe` cannot run. Renamed the stub macro
+  `OPTIONAL`, which clashed with `<windows.h>`.
+- opam: added `x-maintenance-intent`.
+- README: installation from opam.
+
 ## v1.0 (2026-12-07)
 
 - New backend: any IPASIR solver (CaDiCaL, Glucose, CryptoMiniSat, Lingeling,
