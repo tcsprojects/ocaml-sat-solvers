@@ -10,7 +10,7 @@ license: "BSD-3-clause"
 homepage: "https://github.com/tcsprojects/ocaml-sat-solvers"
 bug-reports: "https://github.com/tcsprojects/ocaml-sat-solvers/issues"
 depends: [
-  "ocaml" {>= "4.08"}
+  "ocaml" {>= "4.14"}
   "dune" {>= "3.10"}
   "odoc" {with-doc}
 ]

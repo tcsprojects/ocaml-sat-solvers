@@ -32,12 +32,12 @@ Contents: [Installation](#installation) ??
 
 ## Installation
 
-Requirements: OCaml ≥ 4.08, dune ≥ 3.10 and a C compiler (for the IPASIR
+Requirements: OCaml ≥ 4.14, dune ≥ 3.10 and a C compiler (for the IPASIR
 bindings). Optional: the opam package `minisat`; if it is installed when this
 library is built, the `minisat` solver is available without further setup.
 
-Tested with OCaml 5.1.1 and 4.12.0 (build and full test suite) and 4.08.0
-(compilation of all modules and the C stubs), on macOS.
+Tested with OCaml 4.14 and 5 on Linux, macOS and Windows (build and full
+test suite, on every push via GitHub Actions).
 
 Install the latest release from opam:
 
