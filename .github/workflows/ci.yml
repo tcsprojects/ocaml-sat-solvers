@@ -1,0 +1,40 @@
+# Builds the library and runs the test suite on every push and pull request.
+# The tests use the built-in solver and the small IPASIR test library that
+# the test suite compiles itself; no external SAT solver is needed.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: ${{ matrix.os }}, OCaml ${{ matrix.ocaml }}${{ matrix.minisat && ', minisat' || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        ocaml: ["4.14", "5"]
+        minisat: [false]
+        include:
+          # with the optional opam package minisat
+          - os: ubuntu-latest
+            ocaml: "5"
+            minisat: true
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: ${{ matrix.ocaml }}
+
+      - run: opam install minisat
+        if: matrix.minisat
+
+      - run: opam install . --deps-only --with-test
+
+      - run: opam exec -- dune build
+
+      - run: opam exec -- dune test

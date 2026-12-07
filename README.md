@@ -32,12 +32,12 @@ Contents: [Installation](#installation) ??
 
 ## Installation
 
-Requirements: OCaml ≥ 4.08, dune ≥ 3.10 and a C compiler (for the IPASIR
+Requirements: OCaml ≥ 4.14, dune ≥ 3.10 and a C compiler (for the IPASIR
 bindings). Optional: the opam package `minisat`; if it is installed when this
 library is built, the `minisat` solver is available without further setup.
 
-Tested with OCaml 5.1.1 and 4.12.0 (build and full test suite) and 4.08.0
-(compilation of all modules and the C stubs), on macOS.
+Tested with OCaml 4.14 and 5 on Linux, macOS and Windows (build and full
+test suite, on every push via GitHub Actions).
 
 Install the latest release from opam:
 
@@ -288,16 +288,15 @@ solver and `--help` to list their options and the available solvers;
 1. Change the version in `dune-project` and run `dune build` (this updates
    `ocaml-sat-solvers.opam`).
 2. Update `CHANGES.md`.
-3. Commit, tag and push:
+3. Commit on a branch, open a pull request into `master` and wait until the
+   [CI](https://github.com/tcsprojects/ocaml-sat-solvers/actions) is green on
+   all platforms (Linux, macOS, Windows). opam-repository builds the package
+   on these platforms too, so a release that fails here would be rejected
+   there. Then merge.
+4. Tag `master` and release:
 ```
-  git add -A
-  git commit -m "release vX.Y"
-  git tag vX.Y
-  git push origin master --tags
-```
-4. Release:
-```
-  dune-release tag
+  git checkout master && git pull
+  dune-release tag vX.Y
   dune-release distrib
   dune-release publish
   dune-release opam pkg
