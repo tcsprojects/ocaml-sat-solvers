@@ -1,3 +1,10 @@
+## unreleased
+
+- `minisat` backend: model queries for variables the solver has not seen
+  are answered without calling it (the `minisat` binding read past its
+  model there, which crashed with an assertion failure on Linux).
+- CI on GitHub Actions: build and tests on Linux, macOS and Windows.
+
 ## v1.0.1 (2026-12-07)
 
 - Fixed the build on Windows: the rule choosing the C link flags used a
